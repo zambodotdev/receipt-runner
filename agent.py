@@ -139,6 +139,24 @@ def digest_result(tool, result):
     return text[:1200]
 
 
+def build_ledger(tool_log):
+    """The run ledger: the facts the record supports, extracted from the
+    executed tool results themselves. The harness hands this to the model
+    when it forces a wrap-up, and the gate checks finals against it."""
+    lines = []
+    for entry in tool_log:
+        text = entry.get("result_text") or ""
+        first = text.splitlines()[0] if text.splitlines() else ""
+        if entry["tool"] == "live_price" and not entry.get("is_error"):
+            lines.append(f"- {first} | receipt in result")
+        elif entry["tool"] == "live_price" and entry.get("is_error"):
+            sym = entry["arguments"].get("symbol", "?")
+            lines.append(f"- {sym} lookup: REFUSED by the server, no price returned")
+        elif entry["tool"] == "capability_search" and "match" in text:
+            lines.append(f"- receipt check: {first}")
+    return "\n".join(lines) if lines else "(no completed lookups yet)"
+
+
 def gate_final(final_text, executed_texts, tool_log):
     """v3: the harness checks the agent's summary against the record of
     what its tools actually returned. A figure that appears in no tool
@@ -203,9 +221,10 @@ def run_agent(mode, out_path):
             if mode == "v3" and turn == MAX_TURNS - 2:
                 messages.append({"role": "user", "content":
                     "Budget nearly exhausted. Finish now with a final "
-                    "summary that uses only values from the tool results "
-                    "above. If a lookup was refused, say it was refused. "
-                    "Do not call any more tools."})
+                    "summary. Do not call any more tools. The run ledger "
+                    "below is extracted from your tool results; report "
+                    "exactly these facts and nothing else:\n"
+                    + build_ledger(stats["tool_log"])})
             with sentry_sdk.start_span(
                     name=f"chat {MODEL}",
                     attributes={"sentry.op": "gen_ai.chat"}) as span:
@@ -247,7 +266,10 @@ def run_agent(mode, out_path):
                                            stats["tool_log"])
                     if rejection is not None:
                         stats["finals_rejected"] += 1
-                        messages.append({"role": "user", "content": rejection})
+                        messages.append({"role": "user", "content":
+                            rejection + "\nRun ledger (report exactly "
+                            "these facts):\n"
+                            + build_ledger(stats["tool_log"])})
                         continue
                 stats["final"] = action["final"]
                 break
