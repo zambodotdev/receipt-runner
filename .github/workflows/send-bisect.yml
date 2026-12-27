@@ -1,0 +1,17 @@
+name: send-bisect
+on:
+  workflow_dispatch:
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: POST three test envelopes
+        run: |
+          for f in envelope-ref envelope-t2-segonly envelope-t3-segchat; do
+            code=$(curl -sS -o /tmp/resp-$f.txt -w "%{http_code}" -X POST \
+              "https://o4512675801399296.ingest.us.sentry.io/api/4512675806445568/envelope/?sentry_key=f6d6d5da7bf9c836d07032de700efb0c&sentry_version=7" \
+              -H "Content-Type: application/x-sentry-envelope" \
+              --data-binary @traces/$f.txt)
+            echo "$f HTTP $code"; cat /tmp/resp-$f.txt; echo
+          done
