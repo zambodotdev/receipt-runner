@@ -36,8 +36,9 @@ first lookup's receipt and summarize only what the tools actually returned.
 - `--mode v3` — v2 plus a **receipt gate** on the final answer. The
   harness rejects any summary whose figures appear in no tool result
   from the run, and requires the receipt check to have happened before
-  the agent may finish. The agent's word is checked against the record
-  before it counts.
+  the agent may finish. Two turns before the budget ends, the harness
+  also forces a wrap-up from the record. The agent's word is checked
+  against the record before it counts.
 
 Same task, same model, same tools. Only the loop changed. The Sentry
 traces for all three runs are compared in the DEV post.

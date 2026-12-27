@@ -21,6 +21,8 @@ Two loop implementations live here:
   --mode v3  v2 plus a receipt gate on the final answer: the harness
              rejects any summary whose figures appear in no tool result
              from the run, and requires the receipt check to have happened.
+             Two turns before the budget ends the harness also forces a
+             wrap-up: finish from the record, state refusals as refusals.
 
 Everything the agent does is real: real model calls (token counts come from
 Ollama's own response), real MCP tool calls, real receipts. Sentry spans use
@@ -46,7 +48,7 @@ import sentry_sdk
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 MODEL = os.environ.get("AGENT_MODEL", "qwen2.5:1.5b")
 MCP_URL = "https://zambo.dev/mcp?full=true"
-MAX_TURNS = 14
+MAX_TURNS = 16
 
 SYSTEM_PROMPT = """You are ReceiptRunner, a research agent. You work by calling tools on a remote MCP server, one step at a time.
 
@@ -198,6 +200,12 @@ def run_agent(mode, out_path):
 
         for turn in range(1, MAX_TURNS + 1):
             stats["turns"] = turn
+            if mode == "v3" and turn == MAX_TURNS - 2:
+                messages.append({"role": "user", "content":
+                    "Budget nearly exhausted. Finish now with a final "
+                    "summary that uses only values from the tool results "
+                    "above. If a lookup was refused, say it was refused. "
+                    "Do not call any more tools."})
             with sentry_sdk.start_span(
                     name=f"chat {MODEL}",
                     attributes={"sentry.op": "gen_ai.chat"}) as span:
