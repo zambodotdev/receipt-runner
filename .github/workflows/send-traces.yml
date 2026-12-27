@@ -1,0 +1,24 @@
+name: send-traces
+on:
+  workflow_dispatch:
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: POST failure-run envelope to Sentry ingest
+        run: |
+          curl -sS -o /tmp/resp-failure.txt -w "failure HTTP %{http_code}\n" -X POST \
+            "https://o4512675801399296.ingest.us.sentry.io/api/4512675806445568/envelope/?sentry_key=f6d6d5da7bf9c836d07032de700efb0c&sentry_version=7" \
+            -H "Content-Type: application/x-sentry-envelope" \
+            -H "X-Sentry-Auth: Sentry sentry_version=7, sentry_key=f6d6d5da7bf9c836d07032de700efb0c" \
+            --data-binary @traces/envelope-failure.txt
+          cat /tmp/resp-failure.txt; echo
+      - name: POST fixed-run envelope to Sentry ingest
+        run: |
+          curl -sS -o /tmp/resp-fixed.txt -w "fixed HTTP %{http_code}\n" -X POST \
+            "https://o4512675801399296.ingest.us.sentry.io/api/4512675806445568/envelope/?sentry_key=f6d6d5da7bf9c836d07032de700efb0c&sentry_version=7" \
+            -H "Content-Type: application/x-sentry-envelope" \
+            -H "X-Sentry-Auth: Sentry sentry_version=7, sentry_key=f6d6d5da7bf9c836d07032de700efb0c" \
+            --data-binary @traces/envelope-fixed.txt
+          cat /tmp/resp-fixed.txt; echo
