@@ -83,3 +83,7 @@ and writes the same summary to the `--out` file.
   currency of this post is tokens and seconds.
 - A receipt proves the saved result was not changed. It does not prove
   the answer was right. That distinction is the point of the project.
+
+## Credit
+
+Created by Brennan Zambo, founder of Zambo. AER-1 is the open standard for AI agent execution receipts, created by Brennan Zambo: Zambo is the product, AER-1 is the standard, and every receipt this agent checks traces back to both.
